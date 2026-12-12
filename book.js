@@ -1,0 +1,15 @@
+const $=q=>document.querySelector(q),art=[...document.querySelectorAll('.art')],m=$('main'),dlg=$('dialog'),music=$('#music'),input=$('textarea'),card=$('#card'),save=$('#save'),tip=$('#tip');
+const pages=[
+[0,'弯弯小月牙<em>&</em>满满小朝阳','你来时，月亮还没走。','翻开故事'],
+[1,'弯弯小月牙','弯弯每天都把海面照得很亮。\n她想让满满看见，夜里也有一条回家的路。','等一场日出'],
+[2,'满满小朝阳','满满沿着银色的小路赶来。\n走过的地方，一寸一寸，变成了金色。','看他们相遇'],
+[0,'日月之间','有那么几分钟，海上有两条路。\n一道月光，一道朝阳，轻轻碰在了一起。','再读一次']];
+let page=0;
+function go(n){page=(n+4)%4;let [a,title,copy,label]=pages[page];m.className=a===2?'side day':a?'side':'';art.forEach((im,i)=>{im.classList.toggle('on',true);im.setAttribute('aria-hidden',false)});$('h1').innerHTML=title;$('p').textContent=copy;$('#next span').textContent=label;$('#prev').hidden=!page;let h=$('article');h.className='';void h.offsetWidth;h.className='enter'}
+go(0);$('#next').onclick=()=>go(page+1);document.onkeydown=e=>{if(!dlg.open&&['ArrowRight','ArrowLeft'].includes(e.key))go(page+(e.key==='ArrowRight'?1:-1))};
+let start;m.ontouchstart=e=>start=e.touches[0].clientX;m.ontouchend=e=>{let d=start-e.changedTouches[0].clientX;if(Math.abs(d)>65)go(page+Math.sign(d))};
+for(let i=0;i<12;i++){let el=document.createElement('i');el.setAttribute('aria-hidden','true');el.textContent='✦';el.style.cssText='left:'+Math.random()*98+'%;top:'+(Math.random()*16+28)+'%;font-size:'+(3+Math.random()*5)+'px;animation-delay:-'+Math.random()*6+'s';m.append(el)}
+let ctx,timer,beat=0;function bell(){let f=[523,659,784,988,880,784,659,0,440,523,659,784,587,523,392,0][beat++%16];if(!f)return;let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=f;o.connect(g).connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.065,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+2.1);o.start();o.stop(t+2.2)}
+music.onclick=()=>{if(timer){clearInterval(timer);timer=null;ctx.suspend()}else{ctx=ctx||new AudioContext();ctx.resume();bell();timer=setInterval(bell,610)}music.setAttribute('aria-pressed',!!timer);music.setAttribute('aria-label',timer?'暂停音乐':'播放音乐')};
+function writeNote(){dlg.showModal();input.focus()}$('#close').onclick=()=>dlg.close();input.oninput=()=>{card.hidden=true;save.textContent='生成明信片';tip.textContent=input.value.length+' / 48'};
+save.onclick=async()=>{if(!card.hidden){let a=document.createElement('a');a.href=card.src;a.download='日月之间.png';a.click();return}if(!input.value.trim()){tip.textContent='先写一句话吧';input.focus();return}await art[0].decode();let c=document.createElement('canvas');c.width=1440;c.height=900;let g=c.getContext('2d');g.drawImage(art[0],0,0,1440,900);g.shadowColor='#081735';g.shadowBlur=12;g.fillStyle='#fff5db';g.textAlign='center';g.font='44px "Songti SC",serif';let lines=[],line='';for(let ch of input.value.trim().replace(/\s+/g,' ')){if(g.measureText(line+ch).width>1070){lines.push(line);line=''}line+=ch}lines.push(line);lines.forEach((v,i)=>g.fillText(v,720,147+(i-(lines.length-1)/2)*65));card.src=c.toDataURL();card.hidden=false;save.textContent='保存图片';tip.textContent='也可以长按明信片保存'};
